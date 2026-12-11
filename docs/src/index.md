@@ -291,6 +291,10 @@ When defining new subtypes of BNFNode, use the [`@bnfnode`](@ref) macro:
 end
 ```
 
+This macro adds the `uid` and `source` fields, which are common to
+all noed types, and massages any internal constructor functions
+accordingly.
+
 Your new node type must also support the following methods:
 [`pretty`](@ref), [`recognize`](@ref), ans [`path_to_node`](@ref).
 
