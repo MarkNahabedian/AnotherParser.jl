@@ -6,7 +6,7 @@ using XML: Document, Element, Text, Comment, CData, escape
 using Logging
 using Test: TestLogger
 
-export debug_parsing
+export note_nodes_to_debug, should_enable_debug_logging_for
 
 
 PARSER_DEBUG_CSS = read(joinpath(@__DIR__, "debug_parser_formatting.css"), String)
@@ -15,14 +15,32 @@ PARSER_DEBUG_SCRIPT = read(joinpath(@__DIR__, "debug_parser_javascript.js"), Str
 
 
 """
+    note_nodes_to_debug(parser::Parser, grammar::BNFGrammar, enable_debug_logging_for)
+
+Updates the `debug_bnfnodes` field of `parser` to enable debug logging
+for those nodes of `grammar` that satisfy `enable_debug_logging_for`,
+a function which takes a `BNFNode` as argument and returns a `Bool`
+whuch is true is logging should be performed for that node.
+"""
+function note_nodes_to_debug(parser::Parser, grammar::BNFGrammar,
+                            enable_debug_logging_for)
+    for rule in values(grammar.derivations)
+        walk_nodes(rule) do node
+            if enable_debug_logging_for(node)
+                push!(parser.debug_bnfnodes, node.uid)
+            end
+        end
+    end
+    parser
+end
+
+
+"""
     should_enable_debug_logging_for(node::BNFNode)
 
-The default value for the `enable_debug_logging_for` keyword argument
-to [`debug_parsing`](@ref).
-
-It avoids logging of [`CharacterLiteral`](@ref) nodes and of
-[`Alternatives`](@ref) nodes where every alternative is a
-`CharacterLiteral node.
+Can be passed to [`note_nodes_to_debug`](@ref) to avoid logging of
+[`CharacterLiteral`](@ref) nodes and of [`Alternatives`](@ref) nodes
+where every alternative is a `CharacterLiteral node.
 """
 function should_enable_debug_logging_for(node::BNFNode)
     # Don't enable logging for tedious nodes:
@@ -32,60 +50,6 @@ function should_enable_debug_logging_for(node::BNFNode)
         false
     else
         true
-    end
-end
-
-
-debug_parsing(node::BNFNode, input; keyargs...) =
-    debug_parsing(AllGrammars[node.grammar_name], node.name,
-                  input; keyargs...)
-
-function debug_parsing(grammar::Symbol, rulename::AbstractString,
-                       input::AbstractString; keyargs...)
-    debug_parsing(AllGrammars[grammar], rulename, input; keyargs...)
-end
-
-
-"""
-    debug_parsing(grammar::BNFGrammar, rulename::AbstractString, input::AbstractString; parser = Parser(), index = 1, finish = lastindex(input), context=nothing, report_file::AbstractString, enable_debug_logging_for = should_enable_debug_logging_for)
-
-Run the parser specified by `grammar` and `rulename` to parse `input`
-from `index` to `finish` with the specified `context` object.  The
-parsing log is written to `report_file` as HTML.  That file presents a
-hierarchichal view of how the parse progressed.
-
-enable_debug_logging_for is a function that takes a `BNFNode` as
-argument and returns true if that node should be tracked in the info
-log and false otherwise.
-"""
-function debug_parsing(grammar::BNFGrammar, rulename::AbstractString,
-                       input::AbstractString;
-                       parser = Parser(),
-                       index = 1, finish = length(input), context=nothing,
-                       report_file::AbstractString,
-                       enable_debug_logging_for = should_enable_debug_logging_for)
-    logger = TestLogger()
-    let                      # set DEBUG_BNFNODES
-        debug_uids = Set()
-        for rule in values(grammar.derivations)
-            walk_nodes(rule) do node
-                if enable_debug_logging_for(node)
-                    push!(debug_uids, node.uid)
-                end
-            end
-        end
-        saved_debug = AnotherParser.DEBUG_BNFNODES
-        AnotherParser.DEBUG_BNFNODES = collect(debug_uids)
-        try
-            with_logger(logger) do
-                AnotherParser.recognize1(parser, grammar[rulename], input;
-                                         index = index, finish = finish,
-                                         context = context)
-            end
-        finally
-            process_and_report_parser_debug_log(grammar, rulename, input, logger, report_file)
-            AnotherParser.DEBUG_BNFNODES = saved_debug
-        end
     end
 end
 
@@ -143,7 +107,7 @@ function match_log_records(logger::TestLogger)
 end
 
 
-function process_and_report_parser_debug_log(grammar, rulename, input, logger, report_file)
+function process_and_report_parser_debug_log(node::BNFNode, input, logger, report_file)
     report_file = abspath(report_file)
     # Match logging records by call_counter and infer hierarchy:
     log_index_stack = []
@@ -249,7 +213,7 @@ function process_and_report_parser_debug_log(grammar, rulename, input, logger, r
                                 PARSER_DEBUG_SCRIPT)),
                 Element("body",
                         Element("h1",
-                                Text(grammar.name), Text(" "), Text(escape(rulename))),
+                                Text(pretty(node))),
                         Text("Parsing:"),
                         Element("div", Text(escape(input));
                                 class="input-text"),
