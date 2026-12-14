@@ -84,7 +84,7 @@ Do not confuse `parse` with `Base.parse`.
 
 `parse` returns four values: a boolean indicating if the parse was
 successful; the value that was read; the next index into the input;
-and the `Parserr` object.
+and the `Parser` object.
 
 The `parse_failures` field of that `Parser` has a `Set` of
 [`ParseFailure`](@ref) objects which expose unsuccessful paths through
@@ -114,7 +114,7 @@ function parse(node::BNFNode, input::AbstractString;
             with_logger(logger) do
                 matched, v, i = recognize1(parser, node, input, index, finish, context)
             end
-            process_and_report_parser_debug_log(node, input, logger, report_file)
+            process_and_report_parser_debug_log(parser, node, input, logger, report_file)
             return matched, v, i, parser
         end
     end

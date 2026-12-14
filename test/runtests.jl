@@ -427,7 +427,7 @@ DerivationRule(TestGrammar1, "stringOfAs",
         @test i == 4
     end
     @test length(logger.logs) == 12
-    AnotherParser.process_and_report_parser_debug_log(node, input, logger,
+    AnotherParser.process_and_report_parser_debug_log(parser, node, input, logger,
                                                       joinpath(@__DIR__, "test_stringOfAs.html"))
 end
 

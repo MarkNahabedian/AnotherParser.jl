@@ -107,7 +107,7 @@ function match_log_records(logger::TestLogger)
 end
 
 
-function process_and_report_parser_debug_log(node::BNFNode, input, logger, report_file)
+function process_and_report_parser_debug_log(parser::Parser, node::BNFNode, input, logger, report_file)
     report_file = abspath(report_file)
     # Match logging records by call_counter and infer hierarchy:
     log_index_stack = []
@@ -170,7 +170,7 @@ function process_and_report_parser_debug_log(node::BNFNode, input, logger, repor
                         Text(escape("@$(log_entry.kwargs[:index])"));
                         # title="index into input",
                         # Show the remaining text instead:
-                        title = escape(SubString(input, log_entry.kwargs[:index], length(input))),
+                        title = escape("\"$(SubString(input, log_entry.kwargs[:index], length(input)))\""),
                         class="input-index"),
                 Element("span",
                         Text(escape("$(log_entry.kwargs[:node])"));
@@ -203,6 +203,22 @@ function process_and_report_parser_debug_log(node::BNFNode, input, logger, repor
                 id = "index-$log_index",
                 class="level")
     end
+    function parse_failure_html(pf::ParseFailure)
+        Element("tr",
+                Element("td",
+                        Element("span",
+                                Text(escape("@$(pf.failing_index)"));
+                                # Show the remaining text:
+                                title = escape("\"$(SubString(input, pf.failing_index, length(input)))\""),
+                                class="input-index")),
+                Element("td",
+                        Element("span",
+                                escape("$(pf.failing_node)");
+                                class=class="node-pretty")),
+                Element("td",
+                        Element("span",
+                                escape(pf.failing_reason);)))
+    end
     # global LOG_ENTRIES = logger.logs
     doc = Document(
         Element("head",
@@ -217,7 +233,19 @@ function process_and_report_parser_debug_log(node::BNFNode, input, logger, repor
                         Text("Parsing:"),
                         Element("div", Text(escape(input));
                                 class="input-text"),
-                        log_tree(minimum(keys(log_entry_children))))))
+                        Element("div",
+                                log_tree(minimum(keys(log_entry_children)));
+                                class="log-tree"),
+                        Text("Failures"),
+                        Element("div",
+                                Element("table",
+                                        Element("tr",
+                                                Element("th", "Index"),
+                                                Element("th", "Failing Node"),
+                                                Element("th", "Reason")),
+                                        [ parse_failure_html(pf)
+                                          for pf in parser.parse_failures ]...);
+                                class="parse-failures"))))
     open(report_file, "w") do io
         XML.write(io, doc)
     end
