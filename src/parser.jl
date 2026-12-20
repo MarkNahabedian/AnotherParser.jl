@@ -162,13 +162,10 @@ function recognize1(p::Parser, n::BNFNode, input::AbstractString,
     end
     p.recognize1_cache[key] = p.pending_parse_token
     matched, v, i = recognize(p, n, input, index, finish, context)
-    if matched == true && i != index
-        p.recognize1_cache[key] = (matched, v, i)
-    end
+    p.recognize1_cache[key] = (matched, v, i)
     if dbg
         @info "recognize1" call_counter node index "returning" matched v i
     end
-    p.recognize1_cache[key] = (matched, v, i)
     return matched, v, i
 end
 
