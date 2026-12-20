@@ -13,6 +13,7 @@ PrettyPrint = "8162dcfd-2161-5ef2-ae6c-7681170c5f98"
 Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
 PropertyMethods = "347c79ec-5835-41b8-b087-11d269c34aff"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+Unicode = "4ec0a83e-493e-50e2-b9ac-8f72acf5a8f5"
 XML = "72c71f33-b9b6-44de-8c94-c961784809e2"
 
 [sources]
@@ -26,6 +27,7 @@ PrettyPrint = "0.2"
 Printf = "1.11.0"
 PropertyMethods = "1.0.0"
 Test = "1.11.0"
+Unicode = "1.11.0"
 XML = "0.3.8"
 julia = "1"
 

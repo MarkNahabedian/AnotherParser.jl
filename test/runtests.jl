@@ -221,6 +221,29 @@ end
         @test i == 8
         @test v == ["bcd", "efg"]
     end
+    let
+        p = Parser()
+        matched, v, i, p2 = parse(StringLiteral("abCd", true),
+                                  "ABCD";
+                                  parser = p)
+        @test p === p2
+        @test matched == false
+    end
+    # Case insensitivity:
+    let
+        p = Parser()
+        matched, v, i, p2 = parse(StringLiteral("abCd", false),
+                                  "ABCD";
+                                  parser = p)
+        @test p === p2
+        if !matched
+            @warn("parse_failed", p.parse_failures)
+        end
+        @test matched == true
+        @test i == 5
+        # Preserve the input case.  A constructor function can convert it.
+        @test v == "ABCD"
+    end
     # Test when there are larger characters encoded in Julia's
     # standard UTF-8:
     let

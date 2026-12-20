@@ -388,6 +388,18 @@ Matches the string `str`.
 """
 @bnfnode struct StringLiteral <: BNFNode
     str::AbstractString
+    case_sensitive::Bool
+    str1::AbstractString
+
+    StringLiteral(str::AbstractString) = new(str, true, str)
+
+    function StringLiteral(str::AbstractString, case_sensitive::Bool)
+        if case_sensitive
+            new(str, true, str)
+        else
+            new(str, false, Unicode.normalize(str, casefold=true))
+        end
+    end
 end
 
 pretty(n::StringLiteral) = *("StringLiteral(\"",
@@ -404,14 +416,22 @@ function recognize(p::Parser, n::StringLiteral,
         parse_failed_at(p, index, n, "$index exceeds $finish")
         return false, nothing, index
     end
-    if nextind(input, index, length(n.str) - 1) > finish
+    input_end = nextind(input, index, length(n.str) - 1)
+    if input_end > finish
         parse_failed_at(p, index, n, "end of string to match exceeds $finish")
         return false, nothing, index
     end
-    if startswith(SubString(input, index), n.str)
-        return (true,
-                n.str,
-                nextind(input, index, length(n.str)))
+    input_substr = SubString(input, index, input_end)
+    if n.case_sensitive
+        if input_substr == n.str1
+            return (true, input_substr,
+                    nextind(input, index, length(n.str)))
+        end
+    else
+        if Unicode.normalize(input_substr, casefold=true) == n.str1
+            return (true, input_substr,
+                    nextind(input, index, length(n.str)))
+        end
     end
     parse_failed_at(p, index, n, "no match")
     return false, nothing, index

@@ -2,7 +2,7 @@
 
 julia_version = "1.12.1"
 manifest_format = "2.0"
-project_hash = "5b1990eab58104ce3a650215f97097e0672cf7c7"
+project_hash = "c44847d5e3dae6b6a1b8b36d97f2ded6c78d42f8"
 
 [[deps.AnotherParser]]
 deps = ["DataStructures", "Logging", "MacroTools", "OrderedCollections", "Parameters", "PrettyPrint", "Printf", "PropertyMethods", "Test", "XML"]
