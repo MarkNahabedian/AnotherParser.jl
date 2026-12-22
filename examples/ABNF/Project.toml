@@ -1,0 +1,18 @@
+name = "ABNF"
+uuid = "4f351c39-5de0-46ec-8cc3-23d93dc03831"
+version = "0.1.0"
+authors = ["MarkNahabedian <naha@mit.edu>"]
+
+[deps]
+AnotherParser = "2ebba909-c633-4b8c-b8fe-948aaf993ef9"
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[compat]
+AnotherParser = "0.1.0"
+julia = "1"
+
+[extras]
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[targets]
+test = ["Test"]
