@@ -1,6 +1,14 @@
 
 function test_round_trip(rulename, input)
-    matches, value, i = recognize1(AllGrammars[:XML][rulename], input)
+    parser = Parser()
+    matches, value, i = recognize1(AllGrammars[:XML][rulename], input;
+                                   parser=parser)
+    if !matches
+        for pf in parser.parse_failures
+            println(pf)
+        end
+    end
+    @assert matches
     got = string(value)
     @assert input == got "$input == $got"
 end
