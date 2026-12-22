@@ -13,7 +13,6 @@ DerivationRule(:BootstrapBNFGrammar, "<syntax>",
                @Alternatives(BNFRef(:BootstrapBNFGrammar, "<rule>"),
                              Sequence(BNFRef(:BootstrapBNFGrammar, "<rule>"),
                                       BNFRef(:BootstrapBNFGrammar, "<syntax>")))
-
                ).constructor =
                    # We return the DerivationRules, but they've
                    # already been registered in the grammar.
