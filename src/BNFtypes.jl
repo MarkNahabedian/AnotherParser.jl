@@ -176,6 +176,10 @@ Matches any one element of `nodes`.
     Alternatives(alternatives::Tuple) = new(alternatives)
 end
 
+Alternatives(alts::Alternatives, n::BNFNode) = Alternatives(alts..., n)
+Alternatives(n::BNFNode, alts::Alternatives) = Alternatives(n, alts...)
+Alternatives(alts1::Alternatives,alts2::Alternatives) = Alternatives(alts1..., alts2...)
+
 pretty(n::Alternatives) = *("Alternatives(",
                             join(map(pretty, n.alternatives), " "),
                             ")")
@@ -635,14 +639,21 @@ function recognize(p::Parser, n::DerivationRule,
     return matched, v2, i
 end
 
-function add_derivation(p::DerivationRule)
-    add_derivation(p.grammar, p)
+function add_derivation(p::DerivationRule; replace=false)
+    add_derivation(p.grammar, p; replace = replace)
 end
 
-function add_derivation(grammar::BNFGrammar, derivation::DerivationRule)
-    if haskey(grammar.derivations, derivation.name)
+function add_derivation(grammar::BNFGrammar, derivation::DerivationRule;
+                        replace = false)
+    if !replace && haskey(grammar.derivations, derivation.name)
         throw(ErrorException(
             "The nonterminal $(derivation.name) is already defined in BNFGrammar $(grammar.name)."))
+    end
+    if haskey(grammar.derivations, derivation.name)
+        old = grammar.derivations[derivation.name]
+        walk_nodes(olld) do node
+            delete!(grammar.uid_index, node.uid)
+        end
     end
     grammar.derivations[derivation.name] = derivation
     walk_nodes(derivation) do node

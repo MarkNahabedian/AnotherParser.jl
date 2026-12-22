@@ -2,6 +2,8 @@ module AnotherParser
 
 using PrettyPrint
 using Parameters
+using Unicode
+
 
 """
     BNFNode
