@@ -221,4 +221,19 @@ end
 end
 
 
+@testset "test @ABNF_str" begin
+    v = ABNF"x = foo / bar\r\n"TestGrammar
+    @test length(v) == 1
+    @test v[1] isa DerivationRule
+    @test v[1].grammar_name == :TestGrammar
+    @test v[1].name == "x"
+    @test v[1].lhs isa Alternatives
+    @test length(v[1].lhs.alternatives) == 2
+    @test v[1].lhs.alternatives[1] isa BNFRef
+    @test v[1].lhs.alternatives[1].grammar_name == :TestGrammar
+    @test v[1].lhs.alternatives[1].name == "foo"
+    @test v[1].lhs.alternatives[2] isa BNFRef
+    @test v[1].lhs.alternatives[2].grammar_name == :TestGrammar
+    @test v[1].lhs.alternatives[2].name == "bar"
+end
 
