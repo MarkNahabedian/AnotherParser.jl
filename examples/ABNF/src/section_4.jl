@@ -9,7 +9,7 @@ DerivationRule(:ABNF, "rulelist",
                                        BNFRef(:ABNF, "c-nl")));
                       min=1)
                ).constructor =
-                   function (context, input::AbstractString, from::Int, to::Int, value)
+                   function (context::Symbol, input::AbstractString, from::Int, to::Int, value)
                        value
                    end
 
@@ -19,19 +19,28 @@ DerivationRule(:ABNF, "rulelist",
                                 ; continues if next line starts
                                 ;  with white space
 =#
+### What should we do about the line continuation rule?  Do we need to
+### do anything?  Do we modify the whitespace rules to include a
+### newline if preseeded by whitespace?
 DerivationRule(:ABNF, "rule",
                Sequence(BNFRef(:ABNF, "rulename"),
                         BNFRef(:ABNF, "defined-as"),
                         BNFRef(:ABNF, "elements"),
                         BNFRef(:ABNF, "c-nl"))
-               ).constructor = function (context, input::AbstractString, from::Int, to::Int, value)
+               ).constructor = function (context::Symbol, input::AbstractString, from::Int, to::Int, value)
+                   # It's easier to unwrap the rulename here than
+                   # rewrap it everywhere else.
+                   rulename = value[1].name
+                   lhs = value[3]
+                   @assert rulename isa AbstractString "rulename = $rulename"
+                   @assert lhs isa BNFNode
                    if value[2] == :new_definition
-                       DerivationRule(context, value[1], value[3])
+                       DerivationRule(context, rulename, lhs)
                    else
-                       old_rule = AllGrammars[context][value[1]]
-                       new_rule = DerivationRule(context, value[1],
+                       old_rule = AllGrammars[context][rulename]
+                       new_rule = DerivationRule(context, rulename,
                                                  Alternatives(old_rule.lhs,
-                                                              value[3];
+                                                              lhs;
                                                               add_to_grammar = false))
                        add_derivation(new_rule; replace=falsetrue)
                    end
@@ -45,7 +54,7 @@ DerivationRule(:ABNF, "rulename",
                             BNFRef(:ABNF, "ALPHA"),
                             BNFRef(:ABNF, "DIGIT"),
                             CharacterLiteral('-'))))
-               ).constructor = function (context, input::AbstractString, from::Int, to::Int, value)
+               ).constructor = function (context::Symbol, input::AbstractString, from::Int, to::Int, value)
                    BNFRef(context, input[from:to])
                end
 
@@ -60,7 +69,7 @@ DerivationRule(:ABNF, "defined-as",
                         Alternatives(CharacterLiteral('='),
                                      StringLiteral("=/")),
                         Repeat(BNFRef(:ABNF, "c-wsp")))
-               ).constructor = function (context, input::AbstractString, from::Int, to::Int, value)
+               ).constructor = function (context::Symbol, input::AbstractString, from::Int, to::Int, value)
                    if value[2] == "=/"
                        :alternative_definition
                    else
@@ -73,7 +82,7 @@ DerivationRule(:ABNF, "defined-as",
 DerivationRule(:ABNF, "elements",
                Sequence(BNFRef(:ABNF, "alternation"),
                         Repeat(BNFRef(:ABNF, "c-wsp")))
-               ).constructor = function (context, input::AbstractString, from::Int, to::Int, value)
+               ).constructor = function (context::Symbol, input::AbstractString, from::Int, to::Int, value)
                    value[1]
                end
 
@@ -93,7 +102,7 @@ DerivationRule(:ABNF, "c-wsp",
 DerivationRule(:ABNF, "c-nl",
                Alternatives(BNFRef(:ABNF, "comment"),
                             BNFRef(:ABNF, "CRLF"))
-               ).constructor = function (context, input::AbstractString, from::Int, to::Int, value)
+               ).constructor = function (context::Symbol, input::AbstractString, from::Int, to::Int, value)
                    nothing
                end
 
@@ -105,7 +114,7 @@ DerivationRule(:ABNF, "comment",
                             BNFRef(:ABNF, "WSP"),
                             BNFRef(:ABNF, "VCHAR"))),
                         BNFRef(:ABNF, "CRLF"))
-               ).constructor = function (context, input::AbstractString, from::Int, to::Int, value)
+               ).constructor = function (context::Symbol, input::AbstractString, from::Int, to::Int, value)
                    nothing
                end
 
@@ -122,7 +131,7 @@ DerivationRule(:ABNF, "alternation",
                                 CharacterLiteral('/'),
                                 Repeat(BNFRef(:ABNF, "c-wsp")),
                                 BNFRef(:ABNF, "concatenation"))))
-               ).constructor = function (context, input::AbstractString, from::Int, to::Int, value)
+               ).constructor = function (context::Symbol, input::AbstractString, from::Int, to::Int, value)
                    if isempty(value[2])
                        value[1]
                    else
@@ -138,7 +147,7 @@ DerivationRule(:ABNF, "concatenation",
                         Repeat(Sequence(Repeat(BNFRef(:ABNF, "c-wsp");
                                                min=1),
                                         BNFRef(:ABNF, "repetition"))))
-               ).constructor = function (context, input::AbstractString, from::Int, to::Int, value)
+               ).constructor = function (context::Symbol, input::AbstractString, from::Int, to::Int, value)
                    if isempty(value[2])
                        value[1]
                    else
@@ -153,7 +162,7 @@ DerivationRule(:ABNF, "repetition",
                Sequence(Repeat(BNFRef(:ABNF, "repeat");
                                min=0, max=1),
                         BNFRef(:ABNF, "element"))
-               ).constructor = function (context, input::AbstractString, from::Int, to::Int, value)
+               ).constructor = function (context::Symbol, input::AbstractString, from::Int, to::Int, value)
                    if isempty(value[1])
                        value[2]
                    else
@@ -170,7 +179,7 @@ DerivationRule(:ABNF, "repeat",
                             Sequence(Repeat(BNFRef(:ABNF, "DIGIT")),
                                      CharacterLiteral('*'),
                                      Repeat(BNFRef(:ABNF, "DIGIT"))))
-               ).constructor = function (context, input::AbstractString, from::Int, to::Int, value)
+               ).constructor = function (context::Symbol, input::AbstractString, from::Int, to::Int, value)
                    function val(x)
                        v = join(x)
                        if length(v) == 0
@@ -209,7 +218,7 @@ DerivationRule(:ABNF, "group",
                         BNFRef(:ABNF, "alternation"),
                         Repeat(BNFRef(:ABNF, "c-wsp")),
                         CharacterLiteral(')'))
-               ).constructor = function (context, input::AbstractString, from::Int, to::Int, value)
+               ).constructor = function (context::Symbol, input::AbstractString, from::Int, to::Int, value)
                    value[3]
                end
 
@@ -221,7 +230,7 @@ DerivationRule(:ABNF, "option",
                         BNFRef(:ABNF, "alternation"),
                         Repeat(BNFRef(:ABNF, "c-wsp")),
                         CharacterLiteral(']'))
-               ).constructor = function (context, input::AbstractString, from::Int, to::Int, value)
+               ).constructor = function (context::Symbol, input::AbstractString, from::Int, to::Int, value)
                    Repeat(value[3];
                           min=0, max=1)
                end
@@ -240,7 +249,7 @@ DerivationRule(:ABNF, "num-val",
                         Alternatives(BNFRef(:ABNF, "bin-val"),
                                      BNFRef(:ABNF, "dec-val"),
                                      BNFRef(:ABNF, "val")))
-               ).constructor = function (context, input::AbstractString, from::Int, to::Int, value)
+               ).constructor = function (context::Symbol, input::AbstractString, from::Int, to::Int, value)
                    value[2]
                end
 
@@ -285,7 +294,7 @@ DerivationRule(:ABNF, "bin-val",
                                          Repeat(BNFRef(:ABNF, "BIT");
                                                 min=1)));
                             min=0, max=1))
-               ).constructor = function (context, input::AbstractString, from::Int, to::Int, value)
+               ).constructor = function (context::Symbol, input::AbstractString, from::Int, to::Int, value)
                    num_val(2, input, from+1, to)
                end
 
@@ -310,7 +319,7 @@ DerivationRule(:ABNF, "dec-val",
                                          Repeat(BNFRef(:ABNF, "DIGIT");
                                                 min=1)));
                             min=0, max=1))
-               ).constructor = function (context, input::AbstractString, from::Int, to::Int, value)
+               ).constructor = function (context::Symbol, input::AbstractString, from::Int, to::Int, value)
                    num_val(10, input, from+1, to)
                end
 
@@ -336,7 +345,7 @@ DerivationRule(:ABNF, "hex-val",
                                                 min=1))
                             );
                             min=0, max=1))
-               ).constructor = function (context, input::AbstractString, from::Int, to::Int, value)
+               ).constructor = function (context::Symbol, input::AbstractString, from::Int, to::Int, value)
                    num_val(16, input, from+1, to)
                end
 
@@ -356,7 +365,7 @@ DerivationRule(:ABNF, "prose-val",
                        [ CharacterLiteral(Char(x)) for x in 0x3f:0x7e ]...
                            )),
                    CharacterLiteral('>'))
-               ).constructor = function (context, input::AbstractString, from::Int, to::Int, value)
+               ).constructor = function (context::Symbol, input::AbstractString, from::Int, to::Int, value)
                    error("prose-val not implemented.")
                end
 

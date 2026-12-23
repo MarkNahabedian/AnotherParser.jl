@@ -15,7 +15,7 @@ DerivationRule(:ABNF, "char-val",
 DerivationRule(:ABNF, "case-insensitive-string",
                Sequence(Repeat(StringLiteral("%i"); min=0, max=1),
                         BNFRef(:ABNF, "quoted-string"))
-               ).constructor = function (context, input::AbstractString, from::Int, to::Int, value)
+               ).constructor = function (context::Symbol, input::AbstractString, from::Int, to::Int, value)
                    StringLiteral(value[2], false)
                end
 
@@ -26,7 +26,7 @@ DerivationRule(:ABNF, "case-insensitive-string",
 DerivationRule(:ABNF, "case-sensitive-string",
                Sequence(StringLiteral("%s"),
                         BNFRef(:ABNF, "quoted-string"))
-               ).constructor = function (context, input::AbstractString, from::Int, to::Int, value)
+               ).constructor = function (context::Symbol, input::AbstractString, from::Int, to::Int, value)
                    StringLiteral(value[2], true)
                end
 
@@ -41,7 +41,7 @@ DerivationRule(:ABNF, "quoted-string",
                             Alternatives([ CharacterLiteral(Char(x)) for x in 0x20:0x21 ]...,
                                          [ CharacterLiteral(Char(x)) for x in 0x23:0x7e ]...)),
                         BNFRef(:ABNF, "DQUOTE"))
-               ).constructor = function (context, input::AbstractString, from::Int, to::Int, value)
+               ).constructor = function (context::Symbol, input::AbstractString, from::Int, to::Int, value)
                    input[from+1 : to-1]
                end
 
