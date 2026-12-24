@@ -1,0 +1,8 @@
+name = "URI_Grammar"
+uuid = "6ee26ce5-6617-43f0-a103-d1ba3e0d5c73"
+version = "0.1.0"
+authors = ["MarkNahabedian <naha@mit.edu>"]
+
+[deps]
+ABNF = "4f351c39-5de0-46ec-8cc3-23d93dc03831"
+AnotherParser = "2ebba909-c633-4b8c-b8fe-948aaf993ef9"
