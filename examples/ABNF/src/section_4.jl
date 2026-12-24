@@ -169,11 +169,11 @@ DerivationRule(:ABNF, "repetition",
                                min=0, max=1),
                         BNFRef(:ABNF, "element"))
                ).constructor = function (context::Symbol, input::AbstractString, from::Int, to::Int, value)
-                   if isempty(value[1])
-                       value[2]
-                   else
+                   if length(value[1]) > 0 && value[1][1] isa NamedTuple
                        Repeat(value[2];
                               value[1][1]...)
+                   else
+                       value[2]
                    end
                end
 

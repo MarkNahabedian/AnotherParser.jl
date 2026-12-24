@@ -144,17 +144,29 @@ end
 
 
 @testset "test repetition" begin
-    matched, v, i, parser = AnotherParser.parse(ABNF_GRAMMAR["repetition"],
-                                                "1*4foo";
-                                                context = :TestGrammar)
-    @test matched == true
-    @test i == 7
-    @test v isa Repeat
-    @test v.node isa BNFRef
-    @test v.node.grammar_name == :TestGrammar
-    @test v.node.name == "foo"
-    @test v.min == 1
-    @test v.max == 4
+    let
+        matched, v, i, parser = AnotherParser.parse(ABNF_GRAMMAR["repetition"],
+                                                    "1*4foo";
+                                                    context = :TestGrammar)
+        @test matched == true
+        @test i == 7
+        @test v isa Repeat
+        @test v.node isa BNFRef
+        @test v.node.grammar_name == :TestGrammar
+        @test v.node.name == "foo"
+        @test v.min == 1
+        @test v.max == 4
+    end
+    let
+        matched, v, i, parser = AnotherParser.parse(ABNF_GRAMMAR["repetition"],
+                                                    "foo";
+                                                    context = :TestGrammar)
+        @test matched == true
+        @test i == 4
+        @test v isa BNFRef
+        @test v.grammar_name == :TestGrammar
+        @test v.name == "foo"
+    end
 end
 
 
