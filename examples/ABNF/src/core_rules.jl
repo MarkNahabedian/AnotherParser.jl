@@ -33,7 +33,13 @@ DerivationRule(:ABNF, "CR",
                                 ; Internet standard newline
 =#
 DerivationRule(:ABNF, "CRLF",
+               #=
                Sequence(BNFRef(:ABNF, "CR"),
+                        BNFRef(:ABNF, "LF"))
+               =#
+               # To support modern newlineon;y OSes, we make CR optional:
+               Sequence(Repeat(BNFRef(:ABNF, "CR");
+                               min=0, max=1),
                         BNFRef(:ABNF, "LF"))
                ).constructor = substring_constructor_function
 
