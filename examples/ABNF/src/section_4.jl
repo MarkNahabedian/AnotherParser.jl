@@ -170,6 +170,7 @@ DerivationRule(:ABNF, "repetition",
                         BNFRef(:ABNF, "element"))
                ).constructor = function (context::Symbol, input::AbstractString, from::Int, to::Int, value)
                    if length(value[1]) > 0 && value[1][1] isa NamedTuple
+                       println("*** $(value[1][1])")
                        Repeat(value[2];
                               value[1][1]...)
                    else
@@ -186,20 +187,21 @@ DerivationRule(:ABNF, "repeat",
                                      CharacterLiteral('*'),
                                      Repeat(BNFRef(:ABNF, "DIGIT"))))
                ).constructor = function (context::Symbol, input::AbstractString, from::Int, to::Int, value)
-                   function val(x)
+                   pairs = []
+                   function val(key, x)
                        v = join(x)
-                       if length(v) == 0
-                           return nothing
+                       if length(v) > 0
+                           push!(pairs, key => Base.parse(Int, v))
                        end
-                       Base.parse(Int, v)
                    end
                    if length(value) == 1
-                       (min = val(value[1]),
-                        max = val(value[1]))
+                       val(:min, value[1])
+                       val(:max, value[1])
                    else length(value) == 3
-                       (min = val(value[1]),
-                        max = val(value[3]))
+                       val(:min, value[1])
+                       val(:max, value[3])
                    end
+                   NamedTuple(pairs)
                end
 
 

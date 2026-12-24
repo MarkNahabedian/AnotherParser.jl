@@ -122,12 +122,12 @@ end
                                                 context = :TestGrammar)
     @test matched == true
     @test i == 3
-    @test v == (min=1, max=nothing)
+    @test v == (min=1,)
     matched, v, i, parser = AnotherParser.parse(ABNF_GRAMMAR["repeat"], "*12",
                                                 context = :TestGrammar)
     @test matched == true
     @test i == 4
-    @test v == (min=nothing, max=12)
+    @test v == (max=12,)
 end
 
 
