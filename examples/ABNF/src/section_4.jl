@@ -19,17 +19,23 @@ DerivationRule(:ABNF, "rulelist",
                                 ; continues if next line starts
                                 ;  with white space
 =#
-### What should we do about the line continuation rule?  Do we need to
-### do anything?  Do we modify the whitespace rules to include a
-### newline if preseeded by whitespace?
+# What should we do about the line continuation rule?  Do we need to
+# do anything?  Do we modify the whitespace rules to include a
+# newline if preseeded by whitespace?  Does c-wsp implement this?
+#
+# Section 2.2 of RFC5234 allows whitespace between the left margin and
+# the text of a rule.  If we want to copy ABNF from other RFCs we need
+# to ignore this whitespace.
 DerivationRule(:ABNF, "rule",
-               Sequence(BNFRef(:ABNF, "rulename"),
+               Sequence(Repeat(BNFRef(:ABNF, "c-wsp")),  # added to support indentation
+                        BNFRef(:ABNF, "rulename"),
                         BNFRef(:ABNF, "defined-as"),
                         BNFRef(:ABNF, "elements"),
                         BNFRef(:ABNF, "c-nl"))
                ).constructor = function (context::Symbol, input::AbstractString, from::Int, to::Int, value)
                    # It's easier to unwrap the rulename here than
                    # rewrap it everywhere else.
+                   popfirst!(value)       # leading whitespace.
                    rulename = value[1].name
                    lhs = value[3]
                    @assert rulename isa AbstractString "rulename = $rulename"
