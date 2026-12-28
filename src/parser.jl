@@ -24,6 +24,9 @@ function Base.string(pf::ParseFailure)
 end
 
 
+# A node may be tried again at the same index with a tighter EndFenced bound.
+const ParseKey = Tuple{String, AbstractString, Int, Int}
+
 """
     Parser()
 
@@ -39,16 +42,14 @@ mutable struct Parser
     # specified index.
     debug_bnfnodes::Vector{<:AbstractString}
     call_counter::Int
-    recognize1_cache::Dict
-    pending_parse_token
+    recognize1_cache::Dict{ParseKey, Tuple}
+    pending_parses::Set{ParseKey}
     # Try to give the user a hint of where the parse is failing:
     parse_failures::Set{ParseFailure}
 
-    Parser() =
-        new(Vector{String}(), 1, Dict(), gensym(), Set{ParseFailure}([]))
-
-    Parser(debug_bnfnodes::Vector{<:AbstractString}) =
-        new(debug_bnfnodes, 1, Dict(), gensym(), Set{ParseFailure}([]))
+    Parser(debug_bnfnodes::Vector{<:AbstractString}=String[];
+           pending_parses=Set{ParseKey}()) =
+        new(debug_bnfnodes, 1, Dict{ParseKey, Tuple}(), pending_parses, Set{ParseFailure}())
 end
 
 function parse_failed_at(parser::Parser, failing_index::Int, failing_node::BNFNode,
@@ -128,6 +129,9 @@ end
 `recognize1` is a common intermediate point used by `recognize` in the
 parsing process to perform logging.
 
+Re-entering a node on the same input range before it returns raises an
+error. A completed empty match can be reused at the same position.
+
 Returns three values: whether the node matched the input, the parsed
 value represented by the matched input, and the next index into
 `input`.
@@ -142,30 +146,31 @@ function recognize1(p::Parser, n::BNFNode, input::AbstractString,
     dbg = n.uid in p.debug_bnfnodes
     p.call_counter += 1
     call_counter = p.call_counter
-    node = pretty(n)
+    key = (n.uid, input, index, finish)
     if dbg
+        node = pretty(n)
         @info "recognize1" call_counter node index "trying"
+        cached = haskey(p.recognize1_cache, key)
     end
-    key = (n.uid, input, index)
-    # We avoid infinite recursion and cache intermediate results:
-    if haskey(p.recognize1_cache, key)
-        if p.recognize1_cache[key] == p.pending_parse_token
-            @info "recognize1" call_counter node index infinite_recursion=true
-            error("infinite recursion duriing parse: $key")
-        else
-            result = p.recognize1_cache[key]
-            if dbg
-                @info "recognize1" call_counter node index = result[3] cacheed_result = result
-            end
-            return result
+    result = get!(p.recognize1_cache, key) do
+        if in!(key, p.pending_parses)
+            @info "recognize1" call_counter node = pretty(n) index infinite_recursion=true
+            error("infinite recursion during parse of $(n.uid) at index $index")
+        end
+        try
+            recognize(p, n, input, index, finish, context)
+        finally
+            delete!(p.pending_parses, key)
         end
     end
-    p.recognize1_cache[key] = p.pending_parse_token
-    matched, v, i = recognize(p, n, input, index, finish, context)
-    p.recognize1_cache[key] = (matched, v, i)
     if dbg
-        @info "recognize1" call_counter node index "returning" matched v i
+        if cached
+            @info "recognize1" call_counter node index = result[3] cacheed_result = result
+        else
+            matched, v, i = result
+            @info "recognize1" call_counter node index "returning" matched v i
+        end
     end
-    return matched, v, i
+    return result
 end
 

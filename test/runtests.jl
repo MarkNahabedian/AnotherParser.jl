@@ -273,6 +273,12 @@ end
 
 @testset "test RegexNode" begin
     let
+        matched, v, i, _ = parse(RegexNode(r"$"), "")
+        @test matched
+        @test v.match == ""
+        @test i == 1
+    end
+    let
         p = Parser()
         matched, v, i, p2 = parse(RegexNode(r"[a-z]+"), "abcd123";
                               parser = p, index = 2)
@@ -363,6 +369,42 @@ end
             ParseFailure(1, clc, "A doesn't match 'c'")
         ])
     end
+end
+
+@testset "Recursive alternatives" begin
+    grammar = BNFGrammar(:RecursiveAlternatives)
+
+    # An empty prefix can lead back to the same rule at the same index.
+    cycle = DerivationRule(grammar, "cycle",
+                           Alternatives(Empty(),
+                                        Sequence(Empty(), BNFRef(grammar, "cycle"))))
+    parser = Parser()
+    @test_throws "infinite recursion" parse(cycle, ""; parser = parser)
+    @test isempty(parser.pending_parses)
+
+    # Recursing after consuming input and ending on an empty match is valid.
+    spaces = DerivationRule(grammar, "spaces",
+                            Alternatives(Sequence(CharacterLiteral(' '),
+                                                  BNFRef(grammar, "spaces")),
+                                         Empty()))
+    matched, v, i, p = parse(spaces, "  x")
+    @test matched
+    @test v == [' ', [' ', nothing]]
+    @test i == 3
+    @test isempty(p.parse_failures)
+
+    # A failure discarded by Alternatives must still be reported outside it.
+    a = CharacterLiteral('a')
+    matched, _, _, p = parse(Sequence(Alternatives(a, Empty()), a), "b")
+    @test !matched
+    @test only(p.parse_failures).failing_node === a
+
+    # A fence can narrow the input without changing the starting index.
+    nonempty = Excluding(EndOfInput(), Empty())
+    fenced = EndFenced(BNFRef(grammar, "bounded"), "!")
+    bounded = DerivationRule(grammar, "bounded",
+                             Alternatives(EndOfInput(), Sequence(nonempty, fenced)))
+    @test recognize1(bounded, "!") == (true, [nothing, nothing], 1)
 end
 
 @testset "test Repeat" begin

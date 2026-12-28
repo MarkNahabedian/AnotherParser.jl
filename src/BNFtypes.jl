@@ -201,13 +201,12 @@ function recognize(p::Parser, n::Alternatives,
     # input.
     alts_matched = false
     bestv = nothing
-    # If one of the alternatives is Empty, we want our match to
-    # succeed. WHAT ABOUT INFINITE RECURSION?
+    # An empty match is a valid alternative.
     besti = index - 1
-    # Temporarily record each alternative that fails.  If any
-    # alternatives succeed then forget all of the failures,
-    # otherwise note the one that progressed the furthest.
-    p2 = Parser()
+    # Keep results and failures local so a successful alternative can
+    # discard the failures. Share active calls to detect recursion back
+    # into the enclosing grammar, even through an empty match.
+    p2 = Parser(pending_parses=p.pending_parses)
     for n1 in n.alternatives
         # Some alternatives might make it further than others.  UNIT TEST!!!!
         matched, v, i = recognize1(p2, n1, input, index, finish, context)
@@ -468,6 +467,10 @@ function recognize(p::Parser, n::RegexNode,
     if m.offset != index
         parse_failed_at(p, index, n, "match starts at $(m.offset) not at $index")
         return false, nothing, index
+    end
+    # A zero-width match can start one past the end, where nextind would throw.
+    if isempty(m.match)
+        return true, m, index
     end
     return true, m, nextind(input, index, length(m.match))
 end
