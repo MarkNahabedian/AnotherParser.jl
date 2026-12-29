@@ -249,3 +249,7 @@ end
     @test v[1].lhs.alternatives[2].name == "bar"
 end
 
+@testset "test reference integrity" begin
+    @test check_references(AllGrammars[:ABNF]) == false
+end
+
