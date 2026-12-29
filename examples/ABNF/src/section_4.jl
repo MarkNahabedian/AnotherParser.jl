@@ -256,7 +256,7 @@ DerivationRule(:ABNF, "num-val",
                Sequence(CharacterLiteral('%'),
                         Alternatives(BNFRef(:ABNF, "bin-val"),
                                      BNFRef(:ABNF, "dec-val"),
-                                     BNFRef(:ABNF, "val")))
+                                     BNFRef(:ABNF, "hex-val")))
                ).constructor = function (context::Symbol, input::AbstractString, from::Int, to::Int, value)
                    value[2]
                end
