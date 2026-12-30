@@ -153,6 +153,7 @@ function recognize1(p::Parser, n::BNFNode, input::AbstractString,
         cached = haskey(p.recognize1_cache, key)
     end
     result = get!(p.recognize1_cache, key) do
+        # in! inserts a new key and returns false, or returns true on re-entry.
         if in!(key, p.pending_parses)
             @info "recognize1" call_counter node = pretty(n) index infinite_recursion=true
             error("infinite recursion during parse of $(n.uid) at index $index")

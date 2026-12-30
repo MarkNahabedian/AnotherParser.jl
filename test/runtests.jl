@@ -393,9 +393,12 @@ end
     @test i == 3
     @test isempty(p.parse_failures)
 
-    # A failure discarded by Alternatives must still be reported outside it.
+    # Both references try the same rule at the same position. The failure
+    # discarded by Alternatives must still be reported outside it.
     a = CharacterLiteral('a')
-    matched, _, _, p = parse(Sequence(Alternatives(a, Empty()), a), "b")
+    DerivationRule(grammar, "a", a)
+    choice = Alternatives(BNFRef(grammar, "a"), Empty())
+    matched, _, _, p = parse(Sequence(choice, BNFRef(grammar, "a")), "b")
     @test !matched
     @test only(p.parse_failures).failing_node === a
 
